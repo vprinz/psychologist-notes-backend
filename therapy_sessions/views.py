@@ -6,6 +6,7 @@ from rest_framework.response import Response
 
 from core import storage
 from core.viewsets import TenantViewSetMixin
+from transcripts.tasks import transcribe_session
 
 from .models import AudioArtifact, AudioArtifactStatus, Session, SessionStatus
 from .serializers import (
@@ -104,6 +105,7 @@ class SessionViewSet(
         artifact.status = AudioArtifactStatus.COMPLETED
         artifact.save(update_fields=["status"])
         session.transition_to(SessionStatus.UPLOADING)
+        transcribe_session.defer(session_id=session.id)
         return Response(SessionSerializer(session).data)
 
     def _uploading_artifact(self, session):

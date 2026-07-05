@@ -62,3 +62,18 @@ def complete_multipart_upload(object_key: str, upload_id: str, parts: list[dict]
         UploadId=upload_id,
         MultipartUpload={"Parts": parts},
     )
+
+
+def presign_download(object_key: str) -> str:
+    # Публичный эндпоинт: по этому URL аудио читает SpeechKit
+    return _client(settings.S3_PUBLIC_ENDPOINT_URL).generate_presigned_url(
+        "get_object",
+        Params={"Bucket": settings.S3_BUCKET, "Key": object_key},
+        ExpiresIn=settings.S3_PRESIGN_EXPIRY_SECONDS,
+    )
+
+
+def delete_object(object_key: str):
+    _client(settings.S3_ENDPOINT_URL).delete_object(
+        Bucket=settings.S3_BUCKET, Key=object_key
+    )

@@ -29,6 +29,7 @@ INSTALLED_APPS = [
     "accounts",
     "clients",
     "therapy_sessions",
+    "transcripts",
 ]
 
 MIDDLEWARE = [
@@ -113,6 +114,13 @@ S3_ACCESS_KEY = os.environ.get("S3_ACCESS_KEY", "")
 S3_SECRET_KEY = os.environ.get("S3_SECRET_KEY", "")
 S3_REGION = os.environ.get("S3_REGION", "ru-central1")
 S3_PRESIGN_EXPIRY_SECONDS = 3600
+
+# AI: в dev/тестах моки, реальные вызовы — только с ключами (CLAUDE.md)
+AI_MOCK = os.environ.get("AI_MOCK", "true").lower() == "true"
+SPEECHKIT_API_KEY = os.environ.get("SPEECHKIT_API_KEY", "")
+
+# Хранение транскриптов: по умолчанию + авто-TTL (Architecture §3)
+TRANSCRIPT_TTL_DAYS = int(os.environ.get("TRANSCRIPT_TTL_DAYS", "90"))
 
 STATIC_URL = "static/"
 STATIC_ROOT = BASE_DIR / "staticfiles"
