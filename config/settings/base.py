@@ -28,6 +28,7 @@ INSTALLED_APPS = [
     "core",
     "accounts",
     "clients",
+    "therapy_sessions",
 ]
 
 MIDDLEWARE = [
