@@ -27,6 +27,7 @@ INSTALLED_APPS = [
     "procrastinate.contrib.django",
     "core",
     "accounts",
+    "clients",
 ]
 
 MIDDLEWARE = [
@@ -96,6 +97,10 @@ LANGUAGE_CODE = "ru-ru"
 TIME_ZONE = "Europe/Moscow"
 USE_I18N = True
 USE_TZ = True
+
+FIELD_ENCRYPTION_ENABLED = (
+    os.environ.get("FIELD_ENCRYPTION_ENABLED", "false").lower() == "true"
+)
 
 STATIC_URL = "static/"
 STATIC_ROOT = BASE_DIR / "staticfiles"
