@@ -1,0 +1,17 @@
+# Секреты — никогда не коммитить
+.env
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+.pytest_cache/
+
+# Django
+staticfiles/
+db.sqlite3
+
+# IDE / OS
+.idea/
+.vscode/
+.DS_Store
