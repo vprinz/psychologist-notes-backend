@@ -1,0 +1,64 @@
+"""Presigned multipart upload: клиент грузит аудио напрямую в Object Storage,
+backend только выдаёт scoped URL и финализирует (Architecture §2)."""
+
+import boto3
+from botocore.config import Config
+from django.conf import settings
+
+
+def _client(endpoint_url):
+    return boto3.client(
+        "s3",
+        endpoint_url=endpoint_url,
+        aws_access_key_id=settings.S3_ACCESS_KEY,
+        aws_secret_access_key=settings.S3_SECRET_KEY,
+        region_name=settings.S3_REGION,
+        config=Config(signature_version="s3v4"),
+    )
+
+
+def create_multipart_upload(object_key: str) -> str:
+    response = _client(settings.S3_ENDPOINT_URL).create_multipart_upload(
+        Bucket=settings.S3_BUCKET, Key=object_key, ContentType="audio/webm"
+    )
+    return response["UploadId"]
+
+
+def presign_upload_part(object_key: str, upload_id: str, part_number: int) -> str:
+    # Подпись делается публичным эндпоинтом: URL пойдёт в браузер
+    return _client(settings.S3_PUBLIC_ENDPOINT_URL).generate_presigned_url(
+        "upload_part",
+        Params={
+            "Bucket": settings.S3_BUCKET,
+            "Key": object_key,
+            "UploadId": upload_id,
+            "PartNumber": part_number,
+        },
+        ExpiresIn=settings.S3_PRESIGN_EXPIRY_SECONDS,
+    )
+
+
+def list_parts(object_key: str, upload_id: str) -> list[dict]:
+    client = _client(settings.S3_ENDPOINT_URL)
+    parts = []
+    kwargs = {}
+    while True:
+        response = client.list_parts(
+            Bucket=settings.S3_BUCKET, Key=object_key, UploadId=upload_id, **kwargs
+        )
+        parts += [
+            {"PartNumber": p["PartNumber"], "ETag": p["ETag"]}
+            for p in response.get("Parts", [])
+        ]
+        if not response.get("IsTruncated"):
+            return parts
+        kwargs["PartNumberMarker"] = response["NextPartNumberMarker"]
+
+
+def complete_multipart_upload(object_key: str, upload_id: str, parts: list[dict]):
+    _client(settings.S3_ENDPOINT_URL).complete_multipart_upload(
+        Bucket=settings.S3_BUCKET,
+        Key=object_key,
+        UploadId=upload_id,
+        MultipartUpload={"Parts": parts},
+    )

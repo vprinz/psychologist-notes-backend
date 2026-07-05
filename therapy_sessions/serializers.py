@@ -21,3 +21,15 @@ class SessionSerializer(serializers.ModelSerializer):
             self.fields["client"].queryset = Client.objects.filter(
                 therapist=request.user
             )
+
+
+class RecordingPartsSerializer(serializers.Serializer):
+    part_numbers = serializers.ListField(
+        child=serializers.IntegerField(min_value=1, max_value=10000),
+        allow_empty=False,
+        max_length=1000,
+    )
+
+
+class RecordingFinalizeSerializer(serializers.Serializer):
+    parts_count = serializers.IntegerField(min_value=1, max_value=10000)

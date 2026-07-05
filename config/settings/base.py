@@ -103,6 +103,17 @@ FIELD_ENCRYPTION_ENABLED = (
     os.environ.get("FIELD_ENCRYPTION_ENABLED", "false").lower() == "true"
 )
 
+# S3-совместимое хранилище: MinIO в dev, Yandex Object Storage в облаке.
+# Публичный эндпоинт подписывается в presigned URL для браузера;
+# в облаке оба эндпоинта совпадают.
+S3_ENDPOINT_URL = os.environ.get("S3_ENDPOINT_URL", "")
+S3_PUBLIC_ENDPOINT_URL = os.environ.get("S3_PUBLIC_ENDPOINT_URL", S3_ENDPOINT_URL)
+S3_BUCKET = os.environ.get("S3_BUCKET", "")
+S3_ACCESS_KEY = os.environ.get("S3_ACCESS_KEY", "")
+S3_SECRET_KEY = os.environ.get("S3_SECRET_KEY", "")
+S3_REGION = os.environ.get("S3_REGION", "ru-central1")
+S3_PRESIGN_EXPIRY_SECONDS = 3600
+
 STATIC_URL = "static/"
 STATIC_ROOT = BASE_DIR / "staticfiles"
 

@@ -56,3 +56,30 @@ class Session(TenantModel):
             raise InvalidTransition(f"{self.status} → {new_status} недопустим")
         self.status = new_status
         self.save(update_fields=["status"])
+
+
+class AudioArtifactStatus(models.TextChoices):
+    UPLOADING = "uploading", "Загружается"
+    COMPLETED = "completed", "Собран"
+    DELETED = "deleted", "Удалён"
+
+
+class AudioArtifact(TenantModel):
+    """TRANSIENT (Architecture §3): удаляется из Object Storage сразу после
+    получения транскрипта. OneToOne — у сессии одна запись."""
+
+    session = models.OneToOneField(
+        Session, on_delete=models.CASCADE, related_name="audio_artifact"
+    )
+    object_key = models.CharField(max_length=255)
+    multipart_id = models.TextField()
+    status = models.CharField(
+        max_length=20,
+        choices=AudioArtifactStatus.choices,
+        default=AudioArtifactStatus.UPLOADING,
+    )
+    created_at = models.DateTimeField(auto_now_add=True)
+    deleted_at = models.DateTimeField(null=True, blank=True)
+
+    def __str__(self):
+        return f"Аудио сессии {self.session_id} ({self.get_status_display()})"

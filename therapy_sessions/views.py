@@ -1,9 +1,18 @@
-from rest_framework import mixins, viewsets
+import uuid
 
+from rest_framework import mixins, status, viewsets
+from rest_framework.decorators import action
+from rest_framework.response import Response
+
+from core import storage
 from core.viewsets import TenantViewSetMixin
 
-from .models import Session
-from .serializers import SessionSerializer
+from .models import AudioArtifact, AudioArtifactStatus, Session, SessionStatus
+from .serializers import (
+    RecordingFinalizeSerializer,
+    RecordingPartsSerializer,
+    SessionSerializer,
+)
 
 
 class SessionViewSet(
@@ -25,3 +34,80 @@ class SessionViewSet(
         if client_id is not None:
             queryset = queryset.filter(client_id=client_id)
         return queryset
+
+    @action(detail=True, methods=["post"], url_path="recording/start")
+    def recording_start(self, request, pk=None):
+        session = self.get_object()
+        if session.status != SessionStatus.RECORDING:
+            return Response(
+                {"detail": "Сессия не в статусе записи."},
+                status=status.HTTP_409_CONFLICT,
+            )
+        artifact = getattr(session, "audio_artifact", None)
+        if artifact is None:
+            object_key = f"sessions/{session.id}/{uuid.uuid4().hex}.webm"
+            artifact = AudioArtifact.objects.create(
+                therapist=session.therapist,
+                session=session,
+                object_key=object_key,
+                multipart_id=storage.create_multipart_upload(object_key),
+            )
+        # Идемпотентность — recovery после перезагрузки продолжает тот же upload
+        return Response({"status": artifact.status})
+
+    @action(detail=True, methods=["post"], url_path="recording/parts")
+    def recording_parts(self, request, pk=None):
+        session = self.get_object()
+        artifact = self._uploading_artifact(session)
+        if artifact is None:
+            return Response(
+                {"detail": "Загрузка не начата или уже завершена."},
+                status=status.HTTP_409_CONFLICT,
+            )
+        serializer = RecordingPartsSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        urls = {
+            str(n): storage.presign_upload_part(
+                artifact.object_key, artifact.multipart_id, n
+            )
+            for n in serializer.validated_data["part_numbers"]
+        }
+        return Response({"urls": urls})
+
+    @action(detail=True, methods=["post"], url_path="recording/finalize")
+    def recording_finalize(self, request, pk=None):
+        session = self.get_object()
+        artifact = self._uploading_artifact(session)
+        if artifact is None:
+            return Response(
+                {"detail": "Загрузка не начата или уже завершена."},
+                status=status.HTTP_409_CONFLICT,
+            )
+        serializer = RecordingFinalizeSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        expected = serializer.validated_data["parts_count"]
+
+        parts = storage.list_parts(artifact.object_key, artifact.multipart_id)
+        uploaded_numbers = sorted(p["PartNumber"] for p in parts)
+        if uploaded_numbers != list(range(1, expected + 1)):
+            missing = sorted(set(range(1, expected + 1)) - set(uploaded_numbers))
+            return Response(
+                {"detail": "Загружены не все части.", "missing_parts": missing},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        storage.complete_multipart_upload(
+            artifact.object_key,
+            artifact.multipart_id,
+            sorted(parts, key=lambda p: p["PartNumber"]),
+        )
+        artifact.status = AudioArtifactStatus.COMPLETED
+        artifact.save(update_fields=["status"])
+        session.transition_to(SessionStatus.UPLOADING)
+        return Response(SessionSerializer(session).data)
+
+    def _uploading_artifact(self, session):
+        artifact = getattr(session, "audio_artifact", None)
+        if artifact is None or artifact.status != AudioArtifactStatus.UPLOADING:
+            return None
+        return artifact
