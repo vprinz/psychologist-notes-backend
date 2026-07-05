@@ -57,8 +57,16 @@ def test_mock_pipeline_stores_transcript_and_deletes_audio(
     assert artifact.status == AudioArtifactStatus.DELETED
     assert artifact.deleted_at is not None
 
+    # Эстафета передана генерации
     uploaded_session.refresh_from_db()
-    assert uploaded_session.status == SessionStatus.READY
+    assert uploaded_session.status == SessionStatus.GENERATING
+
+    from procrastinate.contrib.django.models import ProcrastinateJob
+
+    assert ProcrastinateJob.objects.filter(
+        task_name="generations.generate_for_session",
+        args={"session_id": uploaded_session.id},
+    ).exists()
 
 
 def test_real_pipeline_defers_polling(uploaded_session, deleted_keys, settings, monkeypatch):

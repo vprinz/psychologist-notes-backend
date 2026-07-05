@@ -17,13 +17,7 @@ class SessionStatus(models.TextChoices):
 ALLOWED_TRANSITIONS = {
     SessionStatus.RECORDING: {SessionStatus.UPLOADING, SessionStatus.FAILED},
     SessionStatus.UPLOADING: {SessionStatus.TRANSCRIBING, SessionStatus.FAILED},
-    # transcribing→ready: пока нет пайплайна генерации (Фаза 4), сессия
-    # завершается транскриптом
-    SessionStatus.TRANSCRIBING: {
-        SessionStatus.GENERATING,
-        SessionStatus.READY,
-        SessionStatus.FAILED,
-    },
+    SessionStatus.TRANSCRIBING: {SessionStatus.GENERATING, SessionStatus.FAILED},
     SessionStatus.GENERATING: {SessionStatus.READY, SessionStatus.FAILED},
     SessionStatus.READY: set(),
     SessionStatus.FAILED: set(),

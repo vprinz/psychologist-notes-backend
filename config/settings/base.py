@@ -30,6 +30,7 @@ INSTALLED_APPS = [
     "clients",
     "therapy_sessions",
     "transcripts",
+    "generations",
 ]
 
 MIDDLEWARE = [
@@ -118,6 +119,8 @@ S3_PRESIGN_EXPIRY_SECONDS = 3600
 # AI: в dev/тестах моки, реальные вызовы — только с ключами (CLAUDE.md)
 AI_MOCK = os.environ.get("AI_MOCK", "true").lower() == "true"
 SPEECHKIT_API_KEY = os.environ.get("SPEECHKIT_API_KEY", "")
+YANDEXGPT_API_KEY = os.environ.get("YANDEXGPT_API_KEY", "")
+YC_FOLDER_ID = os.environ.get("YC_FOLDER_ID", "")
 
 # Хранение транскриптов: по умолчанию + авто-TTL (Architecture §3)
 TRANSCRIPT_TTL_DAYS = int(os.environ.get("TRANSCRIPT_TTL_DAYS", "90"))

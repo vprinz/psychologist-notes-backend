@@ -12,6 +12,7 @@ from django.utils import timezone
 from procrastinate.contrib.django import app
 
 from core import storage
+from generations.tasks import generate_for_session
 from therapy_sessions.models import AudioArtifactStatus, Session, SessionStatus
 
 from . import speechkit
@@ -75,5 +76,5 @@ def _finish(session: Session, text: str):
     artifact.deleted_at = timezone.now()
     artifact.save(update_fields=["status", "deleted_at"])
 
-    # Фаза 4 заменит на GENERATING + постановку задачи генерации
-    session.transition_to(SessionStatus.READY)
+    session.transition_to(SessionStatus.GENERATING)
+    generate_for_session.defer(session_id=session.id)
