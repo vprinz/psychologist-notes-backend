@@ -11,6 +11,7 @@ from django.conf import settings
 from django.utils import timezone
 from procrastinate.contrib.django import app
 
+from consents.guards import consent_still_active
 from core import storage
 from generations.tasks import generate_for_session
 from therapy_sessions.models import AudioArtifactStatus, Session, SessionStatus
@@ -34,6 +35,8 @@ def poll_transcription(session_id: int, operation_id: str, attempt: int = 1):
 
 def _transcribe_session(session_id: int):
     session = Session.objects.get(id=session_id)
+    if not consent_still_active(session):
+        return
     if session.status == SessionStatus.UPLOADING:
         session.transition_to(SessionStatus.TRANSCRIBING)
 

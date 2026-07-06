@@ -3,6 +3,7 @@ from django.utils import timezone
 
 from accounts.models import Therapist
 from clients.models import Client
+from consents.testing import grant_consents
 from core import storage
 from therapy_sessions.models import (
     AudioArtifact,
@@ -20,6 +21,7 @@ def uploaded_session(db):
     """Сессия сразу после finalize: uploading, аудио собрано в хранилище."""
     therapist = Therapist.objects.create_user(email="a@example.com", password="x-123")
     client = Client.objects.create(therapist=therapist, display_name="Анна К.")
+    grant_consents(client)
     session = Session.objects.create(therapist=therapist, client=client)
     session.transition_to(SessionStatus.UPLOADING)
     AudioArtifact.objects.create(

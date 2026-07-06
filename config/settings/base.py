@@ -31,6 +31,7 @@ INSTALLED_APPS = [
     "therapy_sessions",
     "transcripts",
     "generations",
+    "consents",
 ]
 
 MIDDLEWARE = [
@@ -124,6 +125,10 @@ YC_FOLDER_ID = os.environ.get("YC_FOLDER_ID", "")
 
 # Хранение транскриптов: по умолчанию + авто-TTL (Architecture §3)
 TRANSCRIPT_TTL_DAYS = int(os.environ.get("TRANSCRIPT_TTL_DAYS", "90"))
+
+# Согласия: версия текста фиксируется в каждой подписи (⚖️ текст — на юристе)
+CONSENT_TEXT_VERSION = os.environ.get("CONSENT_TEXT_VERSION", "draft-2026-07")
+CONSENT_TOKEN_TTL_DAYS = int(os.environ.get("CONSENT_TOKEN_TTL_DAYS", "7"))
 
 STATIC_URL = "static/"
 STATIC_ROOT = BASE_DIR / "staticfiles"

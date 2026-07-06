@@ -3,6 +3,7 @@ from rest_framework.test import APIClient
 
 from accounts.models import Therapist
 from clients.models import Client
+from consents.testing import grant_consents
 from core import storage
 from therapy_sessions.models import (
     AudioArtifact,
@@ -27,6 +28,7 @@ def api(therapist):
 @pytest.fixture
 def session(therapist):
     client = Client.objects.create(therapist=therapist, display_name="Анна К.")
+    grant_consents(client)
     return Session.objects.create(therapist=therapist, client=client)
 
 

@@ -2,6 +2,7 @@ import pytest
 
 from accounts.models import Therapist
 from clients.models import Client
+from consents.testing import grant_consents
 from generations import yandexgpt
 from generations.models import Generation, GenerationType
 from generations.tasks import DEFAULT_OUTPUTS, _generate_for_session
@@ -16,6 +17,7 @@ def generating_session(db):
     client = Client.objects.create(
         therapist=therapist, display_name="Анна Каренина", contact="@anna_k"
     )
+    grant_consents(client)
     session = Session.objects.create(therapist=therapist, client=client)
     for status in [
         SessionStatus.UPLOADING,

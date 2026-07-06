@@ -4,6 +4,8 @@ from rest_framework import mixins, status, viewsets
 from rest_framework.decorators import action
 from rest_framework.response import Response
 
+from consents.models import ConsentScope
+from consents.permissions import RequiresConsent
 from core import storage
 from core.viewsets import TenantViewSetMixin
 from transcripts.tasks import transcribe_session
@@ -28,6 +30,21 @@ class SessionViewSet(
 
     queryset = Session.objects.all()
     serializer_class = SessionSerializer
+
+    # Запись и запуск AI-пайплайна закрыты гейтом согласия (CLAUDE.md).
+    # Finalize требует все scope: дальше пайплайн автоматический
+    # (транскрибация → хранение → генерация), спросить позже негде.
+    CONSENT_GATES = {
+        "recording_start": [ConsentScope.RECORDING],
+        "recording_parts": [ConsentScope.RECORDING],
+        "recording_finalize": list(ConsentScope.values),
+    }
+
+    def get_permissions(self):
+        permissions = super().get_permissions()
+        for scope in self.CONSENT_GATES.get(self.action, []):
+            permissions.append(RequiresConsent(scope))
+        return permissions
 
     def get_queryset(self):
         queryset = super().get_queryset()

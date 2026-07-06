@@ -3,6 +3,7 @@
 
 from procrastinate.contrib.django import app
 
+from consents.guards import consent_still_active
 from core.privacy import pseudonymize
 from therapy_sessions.models import Session, SessionStatus
 
@@ -27,6 +28,8 @@ def generate_for_session(session_id: int):
 
 def _generate_for_session(session_id: int):
     session = Session.objects.get(id=session_id)
+    if not consent_still_active(session):
+        return
     pseudonymized = pseudonymize(session.transcript.text, session.client)
 
     for generation_type, note_format in DEFAULT_OUTPUTS:
