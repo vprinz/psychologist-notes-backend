@@ -77,3 +77,9 @@ def delete_object(object_key: str):
     _client(settings.S3_ENDPOINT_URL).delete_object(
         Bucket=settings.S3_BUCKET, Key=object_key
     )
+
+
+def abort_multipart_upload(object_key: str, upload_id: str):
+    _client(settings.S3_ENDPOINT_URL).abort_multipart_upload(
+        Bucket=settings.S3_BUCKET, Key=object_key, UploadId=upload_id
+    )

@@ -1,5 +1,6 @@
 from rest_framework import mixins, viewsets
 
+from audit.mixins import AuditLogMixin
 from core.viewsets import TenantViewSetMixin
 
 from .models import Generation, GenerationStatus
@@ -7,6 +8,7 @@ from .serializers import GenerationSerializer
 
 
 class GenerationViewSet(
+    AuditLogMixin,
     TenantViewSetMixin,
     mixins.ListModelMixin,
     mixins.RetrieveModelMixin,
@@ -18,6 +20,7 @@ class GenerationViewSet(
 
     queryset = Generation.objects.all()
     serializer_class = GenerationSerializer
+    audit_entity = "generation"
 
     def get_queryset(self):
         queryset = super().get_queryset()

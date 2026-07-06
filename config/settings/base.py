@@ -32,6 +32,7 @@ INSTALLED_APPS = [
     "transcripts",
     "generations",
     "consents",
+    "audit",
 ]
 
 MIDDLEWARE = [
@@ -129,6 +130,12 @@ TRANSCRIPT_TTL_DAYS = int(os.environ.get("TRANSCRIPT_TTL_DAYS", "90"))
 # Согласия: версия текста фиксируется в каждой подписи (⚖️ текст — на юристе)
 CONSENT_TEXT_VERSION = os.environ.get("CONSENT_TEXT_VERSION", "draft-2026-07")
 CONSENT_TOKEN_TTL_DAYS = int(os.environ.get("CONSENT_TOKEN_TTL_DAYS", "7"))
+
+# Audit log обязателен в prod; в dev включён, чтобы вести себя одинаково
+AUDIT_LOG_ENABLED = os.environ.get("AUDIT_LOG_ENABLED", "true").lower() == "true"
+
+# Осиротевшее аудио (finalize не случился / пайплайн упал) убирается уборщиком
+AUDIO_ORPHAN_MAX_AGE_HOURS = int(os.environ.get("AUDIO_ORPHAN_MAX_AGE_HOURS", "24"))
 
 STATIC_URL = "static/"
 STATIC_ROOT = BASE_DIR / "staticfiles"

@@ -23,6 +23,28 @@ POLL_INTERVAL_SECONDS = 30
 MAX_POLL_ATTEMPTS = 60  # ~30 минут на длинную сессию
 
 
+@app.periodic(cron="0 * * * *")
+@app.task(name="transcripts.cleanup_expired_transcripts")
+def cleanup_expired_transcripts(timestamp: int):
+    _cleanup_expired_transcripts()
+
+
+def _cleanup_expired_transcripts() -> int:
+    """TTL-уборщик (Architecture §5): по истечении delete_after текст
+    стирается так же, как при ручном удалении."""
+    now = timezone.now()
+    expired = Transcript.objects.filter(
+        deleted_at__isnull=True, delete_after__isnull=False, delete_after__lt=now
+    )
+    count = 0
+    for transcript in expired:
+        transcript.text = ""
+        transcript.deleted_at = now
+        transcript.save(update_fields=["text", "deleted_at"])
+        count += 1
+    return count
+
+
 @app.task(name="transcripts.transcribe_session", retry=3)
 def transcribe_session(session_id: int):
     _transcribe_session(session_id)

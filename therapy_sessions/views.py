@@ -4,6 +4,7 @@ from rest_framework import mixins, status, viewsets
 from rest_framework.decorators import action
 from rest_framework.response import Response
 
+from audit.mixins import AuditLogMixin
 from consents.models import ConsentScope
 from consents.permissions import RequiresConsent
 from core import storage
@@ -19,6 +20,7 @@ from .serializers import (
 
 
 class SessionViewSet(
+    AuditLogMixin,
     TenantViewSetMixin,
     mixins.CreateModelMixin,
     mixins.ListModelMixin,
@@ -30,6 +32,7 @@ class SessionViewSet(
 
     queryset = Session.objects.all()
     serializer_class = SessionSerializer
+    audit_entity = "session"
 
     # Запись и запуск AI-пайплайна закрыты гейтом согласия (CLAUDE.md).
     # Finalize требует все scope: дальше пайплайн автоматический

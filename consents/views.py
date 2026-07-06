@@ -8,6 +8,7 @@ from rest_framework.permissions import AllowAny
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
+from audit.mixins import AuditLogMixin
 from core.viewsets import TenantViewSetMixin
 
 from .models import Consent
@@ -15,6 +16,7 @@ from .serializers import ConsentRequestSerializer, ConsentSerializer
 
 
 class ConsentViewSet(
+    AuditLogMixin,
     TenantViewSetMixin,
     mixins.ListModelMixin,
     mixins.RetrieveModelMixin,
@@ -22,6 +24,7 @@ class ConsentViewSet(
 ):
     queryset = Consent.objects.all()
     serializer_class = ConsentSerializer
+    audit_entity = "consent"
 
     def get_queryset(self):
         queryset = super().get_queryset()
