@@ -72,6 +72,8 @@ class AudioArtifact(TenantModel):
         Session, on_delete=models.CASCADE, related_name="audio_artifact"
     )
     object_key = models.CharField(max_length=255)
+    # Перепакованный ogg для SpeechKit; тоже transient, чистится вместе с оригиналом
+    processed_key = models.CharField(max_length=255, blank=True, default="")
     multipart_id = models.TextField()
     status = models.CharField(
         max_length=20,

@@ -40,6 +40,9 @@ def _cleanup_orphaned_audio() -> int:
                 )
             else:
                 storage.delete_object(artifact.object_key)
+            if artifact.processed_key:
+                # Перепакованный ogg мог остаться, если пайплайн упал после ремукса
+                storage.delete_object(artifact.processed_key)
         except Exception:
             logger.exception("Не удалось убрать аудио артефакта %s", artifact.id)
             continue

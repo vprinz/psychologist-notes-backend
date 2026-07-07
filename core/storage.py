@@ -64,6 +64,21 @@ def complete_multipart_upload(object_key: str, upload_id: str, parts: list[dict]
     )
 
 
+def download_to_file(object_key: str, path: str):
+    _client(settings.S3_ENDPOINT_URL).download_file(
+        settings.S3_BUCKET, object_key, path
+    )
+
+
+def upload_file(path: str, object_key: str, content_type: str):
+    _client(settings.S3_ENDPOINT_URL).upload_file(
+        path,
+        settings.S3_BUCKET,
+        object_key,
+        ExtraArgs={"ContentType": content_type},
+    )
+
+
 def presign_download(object_key: str) -> str:
     # Публичный эндпоинт: по этому URL аудио читает SpeechKit
     return _client(settings.S3_PUBLIC_ENDPOINT_URL).generate_presigned_url(

@@ -6,18 +6,21 @@
 """
 
 import datetime
+import logging
 
 from django.conf import settings
 from django.utils import timezone
 from procrastinate.contrib.django import app
 
 from consents.guards import consent_still_active
-from core import storage
+from core import audio, storage
 from generations.tasks import generate_for_session
 from therapy_sessions.models import AudioArtifactStatus, Session, SessionStatus
 
 from . import speechkit
 from .models import Transcript
+
+logger = logging.getLogger(__name__)
 
 POLL_INTERVAL_SECONDS = 30
 MAX_POLL_ATTEMPTS = 60  # ~30 минут на длинную сессию
@@ -59,23 +62,49 @@ def _transcribe_session(session_id: int):
     session = Session.objects.get(id=session_id)
     if not consent_still_active(session):
         return
-    if session.status == SessionStatus.UPLOADING:
-        session.transition_to(SessionStatus.TRANSCRIBING)
 
     if settings.SPEECHKIT_MOCK:
+        if session.status == SessionStatus.UPLOADING:
+            session.transition_to(SessionStatus.TRANSCRIBING)
         _finish(session, speechkit.MOCK_TRANSCRIPT)
         return
 
-    audio_url = storage.presign_download(session.audio_artifact.object_key)
-    operation_id = speechkit.submit(audio_url)
+    # Перепаковка webm→ogg и постановка в SpeechKit — до перехода в transcribing:
+    # если что-то падает, сессия честно уходит в failed, а не виснет
+    try:
+        artifact = session.audio_artifact
+        ogg_key = _ogg_key(artifact.object_key)
+        audio.remux_webm_to_ogg(artifact.object_key, ogg_key)
+        artifact.processed_key = ogg_key
+        artifact.save(update_fields=["processed_key"])
+        operation_id = speechkit.submit(storage.presign_download(ogg_key))
+    except Exception:
+        logger.exception("Транскрибация сессии %s не стартовала", session_id)
+        session.transition_to(SessionStatus.FAILED)
+        return
+
+    if session.status == SessionStatus.UPLOADING:
+        session.transition_to(SessionStatus.TRANSCRIBING)
     poll_transcription.configure(
         schedule_in={"seconds": POLL_INTERVAL_SECONDS}
     ).defer(session_id=session.id, operation_id=operation_id, attempt=1)
 
 
+def _ogg_key(object_key: str) -> str:
+    return object_key.rsplit(".", 1)[0] + ".ogg"
+
+
 def _poll_transcription(session_id: int, operation_id: str, attempt: int):
     session = Session.objects.get(id=session_id)
-    if not speechkit.is_done(operation_id):
+    try:
+        done = speechkit.is_done(operation_id)
+        text = speechkit.fetch_result(operation_id) if done else None
+    except Exception:
+        logger.exception("Опрос SpeechKit для сессии %s упал", session_id)
+        session.transition_to(SessionStatus.FAILED)
+        return
+
+    if not done:
         if attempt >= MAX_POLL_ATTEMPTS:
             session.transition_to(SessionStatus.FAILED)
             return
@@ -83,7 +112,7 @@ def _poll_transcription(session_id: int, operation_id: str, attempt: int):
             schedule_in={"seconds": POLL_INTERVAL_SECONDS}
         ).defer(session_id=session_id, operation_id=operation_id, attempt=attempt + 1)
         return
-    _finish(session, speechkit.fetch_result(operation_id))
+    _finish(session, text)
 
 
 def _finish(session: Session, text: str):
@@ -95,8 +124,11 @@ def _finish(session: Session, text: str):
         + datetime.timedelta(days=settings.TRANSCRIPT_TTL_DAYS),
     )
 
+    # Аудио transient: и оригинал webm, и перепакованный ogg
     artifact = session.audio_artifact
     storage.delete_object(artifact.object_key)
+    if artifact.processed_key:
+        storage.delete_object(artifact.processed_key)
     artifact.status = AudioArtifactStatus.DELETED
     artifact.deleted_at = timezone.now()
     artifact.save(update_fields=["status", "deleted_at"])

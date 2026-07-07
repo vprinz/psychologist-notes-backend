@@ -71,12 +71,28 @@ def test_mock_pipeline_stores_transcript_and_deletes_audio(
     ).exists()
 
 
-def test_real_pipeline_defers_polling(uploaded_session, deleted_keys, settings, monkeypatch):
+def test_real_pipeline_remuxes_and_defers_polling(
+    uploaded_session, deleted_keys, settings, monkeypatch
+):
     settings.SPEECHKIT_MOCK = False
+    remuxed = []
+    monkeypatch.setattr(
+        "core.audio.remux_webm_to_ogg",
+        lambda src, dst: remuxed.append((src, dst)),
+    )
     monkeypatch.setattr(storage, "presign_download", lambda key: "http://s3/audio")
-    monkeypatch.setattr(speechkit, "submit", lambda url: "op-42")
+    submitted_urls = []
+    monkeypatch.setattr(
+        speechkit, "submit", lambda url: submitted_urls.append(url) or "op-42"
+    )
 
     _transcribe_session(uploaded_session.id)
+
+    artifact = uploaded_session.audio_artifact
+    artifact.refresh_from_db()
+    # webm перепакован в ogg, ogg-ключ сохранён и именно он ушёл в SpeechKit
+    assert remuxed == [(artifact.object_key, artifact.processed_key)]
+    assert artifact.processed_key.endswith(".ogg")
 
     # Транскрипта ещё нет, аудио на месте, сессия в transcribing, poll поставлен
     assert not Transcript.objects.filter(session=uploaded_session).exists()
@@ -92,3 +108,32 @@ def test_real_pipeline_defers_polling(uploaded_session, deleted_keys, settings, 
         "operation_id": "op-42",
         "attempt": 1,
     }
+
+
+def test_remux_failure_fails_session(uploaded_session, deleted_keys, settings, monkeypatch):
+    settings.SPEECHKIT_MOCK = False
+
+    def boom(src, dst):
+        raise RuntimeError("ffmpeg не смог")
+
+    monkeypatch.setattr("core.audio.remux_webm_to_ogg", boom)
+
+    _transcribe_session(uploaded_session.id)
+
+    # Падение до submit не оставляет сессию висеть в transcribing
+    uploaded_session.refresh_from_db()
+    assert uploaded_session.status == SessionStatus.FAILED
+    assert not Transcript.objects.filter(session=uploaded_session).exists()
+
+
+def test_finish_deletes_both_webm_and_ogg(uploaded_session, deleted_keys):
+    from transcripts.tasks import _finish
+
+    artifact = uploaded_session.audio_artifact
+    artifact.processed_key = "sessions/x/audio.ogg"
+    artifact.save(update_fields=["processed_key"])
+    uploaded_session.transition_to(SessionStatus.TRANSCRIBING)
+
+    _finish(uploaded_session, "текст сессии")
+
+    assert set(deleted_keys) == {artifact.object_key, "sessions/x/audio.ogg"}

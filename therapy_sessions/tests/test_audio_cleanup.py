@@ -61,6 +61,15 @@ def test_old_uploading_artifact_gets_abort(therapist, s3_calls):
     assert s3_calls["deleted"] == []
 
 
+def test_orphan_cleanup_also_deletes_processed_ogg(therapist, s3_calls):
+    artifact = make_artifact(therapist, AudioArtifactStatus.COMPLETED, age_hours=48)
+    artifact.processed_key = artifact.object_key.rsplit(".", 1)[0] + ".ogg"
+    artifact.save(update_fields=["processed_key"])
+
+    assert _cleanup_orphaned_audio() == 1
+    assert set(s3_calls["deleted"]) == {artifact.object_key, artifact.processed_key}
+
+
 def test_fresh_and_deleted_artifacts_untouched(therapist, s3_calls):
     fresh = make_artifact(therapist, AudioArtifactStatus.UPLOADING, age_hours=1)
     gone = make_artifact(therapist, AudioArtifactStatus.DELETED, age_hours=100)
