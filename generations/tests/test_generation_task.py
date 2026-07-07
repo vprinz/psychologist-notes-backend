@@ -34,7 +34,7 @@ def generating_session(db):
 
 
 def test_generates_full_output_set(generating_session, settings):
-    settings.AI_MOCK = True
+    settings.YANDEXGPT_MOCK = True
     _generate_for_session(generating_session.id)
 
     generations = Generation.objects.filter(session=generating_session)
@@ -52,7 +52,7 @@ def test_generates_full_output_set(generating_session, settings):
 
 
 def test_only_pseudonymized_text_goes_to_ai(generating_session, settings, monkeypatch):
-    settings.AI_MOCK = True
+    settings.YANDEXGPT_MOCK = True
     sent_texts = []
 
     def spy(generation_type, note_format, text):
@@ -72,7 +72,7 @@ def test_only_pseudonymized_text_goes_to_ai(generating_session, settings, monkey
 
 
 def test_retry_does_not_duplicate_outputs(generating_session, settings):
-    settings.AI_MOCK = True
+    settings.YANDEXGPT_MOCK = True
     _generate_for_session(generating_session.id)
     generating_session.refresh_from_db()
     generating_session.status = SessionStatus.GENERATING

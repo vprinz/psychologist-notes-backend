@@ -44,7 +44,7 @@ def deleted_keys(monkeypatch):
 def test_mock_pipeline_stores_transcript_and_deletes_audio(
     uploaded_session, deleted_keys, settings
 ):
-    settings.AI_MOCK = True
+    settings.SPEECHKIT_MOCK = True
     _transcribe_session(uploaded_session.id)
 
     transcript = uploaded_session.transcript
@@ -72,7 +72,7 @@ def test_mock_pipeline_stores_transcript_and_deletes_audio(
 
 
 def test_real_pipeline_defers_polling(uploaded_session, deleted_keys, settings, monkeypatch):
-    settings.AI_MOCK = False
+    settings.SPEECHKIT_MOCK = False
     monkeypatch.setattr(storage, "presign_download", lambda key: "http://s3/audio")
     monkeypatch.setattr(speechkit, "submit", lambda url: "op-42")
 

@@ -1,4 +1,4 @@
-"""YandexGPT completion. При AI_MOCK=true сеть не трогается.
+"""YandexGPT completion. При YANDEXGPT_MOCK=true сеть не трогается.
 
 ⚠️ Реальная ветка написана по документации API и требует smoke-теста
 с живым ключом (prompt evaluation — Фаза 4 Architecture §8).
@@ -83,7 +83,7 @@ def _system_prompt(generation_type: str, note_format: str) -> str:
 
 
 def generate(generation_type: str, note_format: str, pseudonymized_text: str) -> str:
-    if settings.AI_MOCK:
+    if settings.YANDEXGPT_MOCK:
         label = f"{generation_type}/{note_format}" if note_format else generation_type
         return (
             f"Мок-черновик ({label}). [КЛИЕНТ] обсуждал сон и рабочую неделю; "

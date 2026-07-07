@@ -118,8 +118,13 @@ S3_SECRET_KEY = os.environ.get("S3_SECRET_KEY", "")
 S3_REGION = os.environ.get("S3_REGION", "ru-central1")
 S3_PRESIGN_EXPIRY_SECONDS = 3600
 
-# AI: в dev/тестах моки, реальные вызовы — только с ключами (CLAUDE.md)
+# AI: в dev/тестах моки, реальные вызовы — только с ключами (CLAUDE.md).
+# AI_MOCK — общий рубильник; SPEECHKIT_MOCK/YANDEXGPT_MOCK его переопределяют
+# по отдельности, чтобы тестировать распознавание и генерацию независимо
+# (SpeechKit требует достижимого хранилища, YandexGPT — нет).
 AI_MOCK = os.environ.get("AI_MOCK", "true").lower() == "true"
+SPEECHKIT_MOCK = os.environ.get("SPEECHKIT_MOCK", str(AI_MOCK)).lower() == "true"
+YANDEXGPT_MOCK = os.environ.get("YANDEXGPT_MOCK", str(AI_MOCK)).lower() == "true"
 SPEECHKIT_API_KEY = os.environ.get("SPEECHKIT_API_KEY", "")
 YANDEXGPT_API_KEY = os.environ.get("YANDEXGPT_API_KEY", "")
 YC_FOLDER_ID = os.environ.get("YC_FOLDER_ID", "")

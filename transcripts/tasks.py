@@ -62,7 +62,7 @@ def _transcribe_session(session_id: int):
     if session.status == SessionStatus.UPLOADING:
         session.transition_to(SessionStatus.TRANSCRIBING)
 
-    if settings.AI_MOCK:
+    if settings.SPEECHKIT_MOCK:
         _finish(session, speechkit.MOCK_TRANSCRIPT)
         return
 

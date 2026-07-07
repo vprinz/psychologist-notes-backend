@@ -100,7 +100,7 @@ def test_revoked_consent_closes_gate(api, session, client_of_a, s3):
 
 def test_worker_guard_fails_session_if_consent_revoked(session, client_of_a, s3, settings):
     """Согласие отозвали между finalize и запуском задачи — AI не вызывается."""
-    settings.AI_MOCK = True
+    settings.SPEECHKIT_MOCK = True
     grant_consents(client_of_a)
     session.transition_to(SessionStatus.UPLOADING)
     from therapy_sessions.models import AudioArtifact

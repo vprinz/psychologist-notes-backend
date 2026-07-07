@@ -1,4 +1,4 @@
-"""SpeechKit v3 async (long audio). При AI_MOCK=true сеть не трогается.
+"""SpeechKit v3 async (long audio). При SPEECHKIT_MOCK=true сеть не трогается.
 
 ⚠️ Реальная ветка написана по документации API и требует smoke-теста
 с живым API-ключом (Фаза 3: «проверка качества на реальной русской речи»).
