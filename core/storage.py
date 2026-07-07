@@ -83,3 +83,22 @@ def abort_multipart_upload(object_key: str, upload_id: str):
     _client(settings.S3_ENDPOINT_URL).abort_multipart_upload(
         Bucket=settings.S3_BUCKET, Key=object_key, UploadId=upload_id
     )
+
+
+def put_bucket_cors(origins: list[str]):
+    """CORS для браузерного presigned-upload с фронта. Yandex Object Storage
+    не даёт это в консоли — ставим через S3 API (см. set_bucket_cors)."""
+    _client(settings.S3_ENDPOINT_URL).put_bucket_cors(
+        Bucket=settings.S3_BUCKET,
+        CORSConfiguration={
+            "CORSRules": [
+                {
+                    "AllowedMethods": ["GET", "PUT"],
+                    "AllowedOrigins": list(origins),
+                    "AllowedHeaders": ["*"],
+                    "ExposeHeaders": ["ETag"],
+                    "MaxAgeSeconds": 3600,
+                }
+            ]
+        },
+    )
