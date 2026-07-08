@@ -5,3 +5,7 @@
 {$API_DOMAIN} {
 	reverse_proxy web:8000
 }
+
+{$APP_DOMAIN} {
+	reverse_proxy next:3000
+}

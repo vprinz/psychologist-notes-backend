@@ -38,6 +38,14 @@ services:
       db:
         condition: service_healthy
 
+  # Фронт (Next.js): образ собирает и пушит фронт-репа, она же рестартит этот
+  # контейнер по SSH. NEXT_PUBLIC_* вшиты в образ на билде — рантайм-env не нужен.
+  next:
+    image: ${FRONTEND_IMAGE}
+    restart: unless-stopped
+    expose:
+      - "3000"
+
   caddy:
     image: caddy:2
     restart: unless-stopped
@@ -46,12 +54,14 @@ services:
       - "443:443"
     environment:
       API_DOMAIN: ${API_DOMAIN}
+      APP_DOMAIN: ${APP_DOMAIN}
     volumes:
       - ./Caddyfile:/etc/caddy/Caddyfile:ro
       - caddy_data:/data
       - caddy_config:/config
     depends_on:
       - web
+      - next
 
 volumes:
   pgdata:
