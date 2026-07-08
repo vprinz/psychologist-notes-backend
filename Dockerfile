@@ -16,4 +16,11 @@ RUN uv sync --frozen
 
 COPY . .
 
+# Статика админки собирается в образ (prod/nonprod без volume-mount, whitenoise
+# отдаёт из STATIC_ROOT). Настоящие секреты при сборке не нужны — заглушки.
+RUN DJANGO_SETTINGS_MODULE=config.settings.prod \
+    DJANGO_SECRET_KEY=build-only \
+    DJANGO_ALLOWED_HOSTS=localhost \
+    python manage.py collectstatic --noinput
+
 CMD ["gunicorn", "config.wsgi", "--bind", "0.0.0.0:8000"]

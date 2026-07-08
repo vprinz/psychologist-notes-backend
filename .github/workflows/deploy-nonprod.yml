@@ -1,0 +1,57 @@
+name: Deploy nonprod
+
+# Авто-деплой с main (Architecture §7: nonprod — авто с ветки).
+# Ручной запуск — через workflow_dispatch.
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Login to Yandex Container Registry
+        run: >-
+          echo '${{ secrets.YC_CR_JSON_KEY }}'
+          | docker login --username json_key --password-stdin cr.yandex
+
+      - name: Build and push image
+        run: |
+          IMAGE=cr.yandex/${{ secrets.YC_REGISTRY_ID }}/psy-notes-backend
+          docker build -t $IMAGE:${{ github.sha }} -t $IMAGE:latest .
+          docker push $IMAGE:${{ github.sha }}
+          docker push $IMAGE:latest
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      # Compose и Caddyfile синхронизируются на VM из репы; .env лежит на VM
+      # отдельно (в нём секреты, в репозиторий не попадает).
+      - name: Copy compose files to VM
+        uses: appleboy/scp-action@v0.1.7
+        with:
+          host: ${{ secrets.SSH_HOST }}
+          username: ${{ secrets.SSH_USER }}
+          key: ${{ secrets.SSH_KEY }}
+          source: "deploy/docker-compose.nonprod.yml,deploy/Caddyfile"
+          target: "/opt/psy-notes-backend"
+          strip_components: 1
+
+      - name: Pull, migrate, restart
+        uses: appleboy/ssh-action@v1.0.3
+        with:
+          host: ${{ secrets.SSH_HOST }}
+          username: ${{ secrets.SSH_USER }}
+          key: ${{ secrets.SSH_KEY }}
+          script: |
+            cd /opt/psy-notes-backend
+            echo '${{ secrets.YC_CR_JSON_KEY }}' | docker login --username json_key --password-stdin cr.yandex
+            docker compose -f docker-compose.nonprod.yml pull
+            docker compose -f docker-compose.nonprod.yml run --rm web python manage.py migrate
+            docker compose -f docker-compose.nonprod.yml up -d

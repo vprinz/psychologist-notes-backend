@@ -1,0 +1,7 @@
+# Caddy сам выпускает Let's Encrypt TLS для API_DOMAIN (нужен указывающий на VM
+# A-record и открытые порты 80/443) и проксирует на Django. Заголовок
+# X-Forwarded-Proto=https Caddy проставляет сам — Django берёт его через
+# SECURE_PROXY_SSL_HEADER в prod-настройках.
+{$API_DOMAIN} {
+	reverse_proxy web:8000
+}
