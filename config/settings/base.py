@@ -33,6 +33,7 @@ INSTALLED_APPS = [
     "generations",
     "consents",
     "audit",
+    "closed_beta",
 ]
 
 MIDDLEWARE = [
@@ -87,6 +88,10 @@ REST_FRAMEWORK = {
     ],
     "DEFAULT_THROTTLE_RATES": {
         "login": "10/min",
+        # Публичная форма заявок на beta с лендинга — анти-спам по IP.
+        # Лендинг живёт на отдельном домене (app.*/marketing) — его origin
+        # нужно добавить в CORS_ALLOWED_ORIGINS (env), т.к. форма POST'ит кросс-доменно.
+        "beta": "10/hour",
     },
 }
 
