@@ -96,14 +96,19 @@ Tenant-изоляция везде: чужая сущность (другого 
 
 | Метод и путь | Тело | Ответ |
 |---|---|---|
-| `GET /api/generations/?session=N` | — | список (6 шт. при `ready`) |
+| `GET /api/generations/?session=N` | — | список (2 шт. при `ready`: `note` + `homework`) |
 | `GET /api/generations/{id}/` | — | деталь |
 | `PATCH /api/generations/{id}/` | `{edited_text}` | правка; `status: draft→edited` |
 
-Объект: `{id, session, type, format, ai_draft, edited_text, status, created_at, disclaimer}`.
+Объект: `{id, session, type, ai_draft, edited_text, status, created_at, disclaimer}`.
 
-- `type`: `note` \| `summary` \| `highlights` \| `directions` \| `homework` \| `next_focus`.
-- `format` заполнен только у `note` (MVP генерирует `free`; enum: `free/soap/dap/birp/girp`).
+- `type`: `note` \| `homework`. Больше форматов заметки нет — заметка всегда DAP.
+- **`note`**: `ai_draft` и `edited_text` — объект секций
+  `{risk, data, assessment, plan}` (все значения — строки):
+  - `risk` — блок риска: прямые цитаты, либо «Признаков риска в данной сессии не зафиксировано»;
+  - `data` — D (Данные), `assessment` — A (Оценка), `plan` — P (План работы, **без домашнего задания**).
+- **`homework`**: `ai_draft` и `edited_text` — строка (домашнее задание отдельным блоком).
+- `edited_text` пуст (`""`), пока специалист не правил. PATCH шлёт ту же форму, что у `ai_draft` соответствующего `type` (объект для `note`, строка для `homework`).
 - `ai_draft` неизменяем (PATCH его игнорирует); правка живёт в `edited_text` отдельно.
 - `disclaimer` приходит с каждым объектом — рендерить рядом с каждым выходом, не хардкодить.
 

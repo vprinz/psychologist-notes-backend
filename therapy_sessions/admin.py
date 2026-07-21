@@ -73,7 +73,6 @@ class GenerationInline(admin.StackedInline):
     fields = [
         "open_generation",
         "type",
-        "format",
         "status",
         "created_at",
         "ai_draft",

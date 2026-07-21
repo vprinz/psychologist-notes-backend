@@ -84,7 +84,7 @@ flowchart TD
 2. **Удаление аудио:** как только транскрипт получен — **аудио удаляется из Object Storage** (принятое решение). Проверка дублируется TTL-уборщиком.
 3. **Хранение транскрипта:** «хранить по умолчанию + кнопка удаления + авто-TTL». Поле шифруется в prod. У строки есть `delete_after`.
 4. **Генерация:** worker шлёт в **YandexGPT** **только псевдонимизированный текст** (имя/контакты → `[КЛИЕНТ]`). Идентификаторы не уходят.
-5. **Выходы** (все — черновики, редактируемые): заметка в формате free / SOAP / DAP / BIRP / GIRP, summary, highlights, направления работы, домашнее задание, фокус следующей сессии.
+5. **Выходы** (все — черновики, редактируемые): заметка в формате **DAP** (секции: блок риска, D — Данные, A — Оценка, P — План работы) + **домашнее задание** отдельным блоком. Прочие форматы заметки (SOAP/BIRP/GIRP/free) и отдельные summary/highlights/направления/фокус сняты — модель извлекает факты из транскрипта, а не додумывает.
 6. **Дисклеймер** рядом с каждым выходом: «AI генерирует черновик. Проверьте и отредактируйте. Финальная интерпретация и решение — за специалистом».
 
 ⚖️ **Открытый compliance-пункт (до beta):** условия SpeechKit и YandexGPT по обучению на ваших данных — нужен тариф/договор с opt-out. Архитектурно уже минимизируем (псевдонимизация + только текст).
@@ -103,7 +103,7 @@ flowchart TD
 | `sessions` | id, client_id, therapist_id, format, status (recording→uploading→transcribing→generating→ready), started_at | Конечный автомат статусов. |
 | `audio_artifacts` | id, session_id, object_key, multipart_id, status, deleted_at | TRANSIENT. Удаляется после транскрибации. |
 | `transcripts` | id, session_id, text **(enc)**, created_at, delete_after, deleted_at | TTL + ручное удаление. |
-| `generations` | id, session_id, type (note/summary/highlights/directions/homework/next_focus), format, ai_draft **(enc)**, edited_text **(enc)**, status (draft/edited), created_at | Черновик и правка специалиста — раздельно. |
+| `generations` | id, session_id, type (note/homework), ai_draft **(enc)**, edited_text **(enc)**, status (draft/edited), created_at | Черновик и правка специалиста — раздельно. Заметка (note) — DAP, секции risk/data/assessment/plan лежат JSON'ом в ai_draft/edited_text; homework — текст. |
 | `audit_log` | id, therapist_id, action, entity, entity_id, at, ip | Обязателен в prod для спец. категории ПД. |
 
 **(enc)** = field-level envelope encryption через KMS. Включено в **prod**; в dev/nonprod поля хранятся как есть (там только синтетика).
