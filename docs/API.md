@@ -60,7 +60,7 @@ Tenant-изоляция везде: чужая сущность (другого 
 **Статусы** (конечный автомат, через API не меняются):
 `recording → uploading → transcribing → generating → ready`; из любого рабочего — `failed`.
 После успешного finalize фронт поллит `GET /api/sessions/{id}/` (интервал ~3-5с) до
-`ready`/`failed`. `ready` = транскрипт и все 6 черновиков доступны.
+`ready`/`failed`. `ready` = транскрипт и оба черновика (`note` + `homework`) доступны.
 
 ## Запись: presigned multipart upload
 
