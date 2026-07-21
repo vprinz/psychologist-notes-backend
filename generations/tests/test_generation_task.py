@@ -1,3 +1,5 @@
+import json
+
 import pytest
 
 from accounts.models import Therapist
@@ -39,13 +41,14 @@ def test_generates_full_output_set(generating_session, settings):
 
     generations = Generation.objects.filter(session=generating_session)
     assert generations.count() == len(DEFAULT_OUTPUTS)
-    assert set(generations.values_list("type", flat=True)) == {
-        t for t, _ in DEFAULT_OUTPUTS
-    }
+    assert set(generations.values_list("type", flat=True)) == set(DEFAULT_OUTPUTS)
+
     note = generations.get(type=GenerationType.NOTE)
-    assert note.format == "free"
     assert note.status == "draft"
-    assert note.ai_draft
+    assert set(json.loads(note.ai_draft)) == {"risk", "data", "assessment", "plan"}
+
+    homework = generations.get(type=GenerationType.HOMEWORK)
+    assert homework.ai_draft
 
     generating_session.refresh_from_db()
     assert generating_session.status == SessionStatus.READY
@@ -55,7 +58,7 @@ def test_only_pseudonymized_text_goes_to_ai(generating_session, settings, monkey
     settings.YANDEXGPT_MOCK = True
     sent_texts = []
 
-    def spy(generation_type, note_format, text):
+    def spy(generation_type, text):
         sent_texts.append(text)
         return "черновик"
 

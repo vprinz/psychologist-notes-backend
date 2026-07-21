@@ -8,16 +8,13 @@ from core.privacy import pseudonymize
 from therapy_sessions.models import Session, SessionStatus
 
 from . import yandexgpt
-from .models import Generation, GenerationType, NoteFormat
+from .models import Generation, GenerationType
 
-# Полный набор выходов Architecture §3; заметка — в свободном формате
+# Выходы Architecture §3: DAP-заметка (секции risk/data/assessment/plan)
+# + отдельное домашнее задание.
 DEFAULT_OUTPUTS = [
-    (GenerationType.NOTE, NoteFormat.FREE),
-    (GenerationType.SUMMARY, ""),
-    (GenerationType.HIGHLIGHTS, ""),
-    (GenerationType.DIRECTIONS, ""),
-    (GenerationType.HOMEWORK, ""),
-    (GenerationType.NEXT_FOCUS, ""),
+    GenerationType.NOTE,
+    GenerationType.HOMEWORK,
 ]
 
 
@@ -32,15 +29,14 @@ def _generate_for_session(session_id: int):
         return
     pseudonymized = pseudonymize(session.transcript.text, session.client)
 
-    for generation_type, note_format in DEFAULT_OUTPUTS:
+    for generation_type in DEFAULT_OUTPUTS:
         if session.generations.filter(type=generation_type).exists():
             continue  # retry задачи не должен плодить дубли
         Generation.objects.create(
             therapist=session.therapist,
             session=session,
             type=generation_type,
-            format=note_format,
-            ai_draft=yandexgpt.generate(generation_type, note_format, pseudonymized),
+            ai_draft=yandexgpt.generate(generation_type, pseudonymized),
         )
 
     session.transition_to(SessionStatus.READY)
